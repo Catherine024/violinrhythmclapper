@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en-au">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Violin Rhythm Clapper — Ages 7 (Australia)</title>
+  <meta name="description" content="Kid‑friendly rhythm practice for violin. See a rhythm, clap to the beat, and get instant feedback. Works on phones and tablets." />
+  <style>
+    :root{
+      --bg:#fbfcff; --ink:#1a2140; --soft:#5a6398; --brand:#5e8bff; --good:#2f9e44; --bad:#e03131; --card:#ffffff; --shadow:0 10px 30px rgba(26,33,64,.08); --radius:18px;
+    }
+    html,body{height:100%}
+    body{margin:0; font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Color Emoji", "Apple Color Emoji", sans-serif; color:var(--ink); background:var(--bg)}
+    .wrap{max-width:980px; margin:0 auto; padding:clamp(14px,2vw,24px)}
+    header{position:sticky; top:0; background:linear-gradient(180deg,#fbfcff,rgba(251,252,255,.7)); backdrop-filter: blur(6px); z-index:10}
+    .nav{display:flex; align-items:center; justify-content:space-between}
+    .logo{display:flex; align-items:center; gap:10px; font-weight:900}
+    .mark{width:38px; height:38px; border-radius:12px; background:conic-gradient(from 180deg, var(--brand), #a7ffde, #ffd6a5); box-shadow:var(--shadow)}
+    .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:clamp(14px,2vw,20px)}
+    .hero{display:grid; grid-template-columns: 1.1fr 1fr; gap:18px; align-items:center}
+    .hero h1{font-size:clamp(26px,5vw,42px); margin:.2em 0}
+    .muted{color:var(--soft)}
+    .btn{appearance:none; border:0; border-radius:14px; padding:12px 16px; background:var(--brand); color:white; font-weight:800; cursor:pointer}
+    .btn.secondary{background:#eaf0ff; color:#2a49a1}
+    .btn.ghost{background:transparent; outline:2px solid var(--brand); color:var(--brand)}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .grid{display:grid; grid-template-columns: repeat(12,1fr); gap:14px}
+    .span-6{grid-column: span 6}
+    .span-12{grid-column: span 12}
+    label{font-weight:700}
+    select,input[type="number"]{padding:8px 10px; border-radius:10px; border:2px solid #e7e8f3}
+    .pill{display:inline-flex; align-items:center; gap:8px; background:#eef9ff; color:#0b5b8a; font-weight:800; padding:8px 12px; border-radius:999px}
+    .meter{height:10px; background:#eceefe; border-radius:999px; overflow:hidden}
+    .meter>span{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--brand),#00d2a4)}
+    canvas{width:100%; height:140px; background:linear-gradient(180deg,#fff, #f7f9ff); border-radius:14px; border:1px solid #eef0f7}
+    .badge{padding:4px 8px; border-radius:8px; font-weight:800; font-size:12px}
+    .good{background:#e9f9ef; color:#186a32}
+    .bad{background:#ffe8e8; color:#a11212}
+    .score{font-weight:900}
+    footer{padding:30px 0; text-align:center; color:#8b8fb5}
+    @media (max-width: 860px){ .hero{grid-template-columns:1fr} .span-6{grid-column: span 12} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="logo"><div class="mark" aria-hidden="true"></div><span>Violin Rhythm Clapper</span></div>
+      <div class="row">
+        <span class="pill">Ages 7 • Australia • Beginner</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="card">
+        <h1>Clap the Rhythm</h1>
+        <p class="muted">See the rhythm on the screen, hear the click, clap along, and get instant feedback. Great for violin practice (ta = quarter, ti‑ti = paired eighths).</p>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="start">Start</button>
+          <button class="btn secondary" id="stop">Stop</button>
+          <button class="btn ghost" id="metronome">🔈 Click</button>
+          <span class="badge good" id="status">Ready</span>
+        </div>
+        <p class="muted" id="tip">Tip: Tap Start, allow microphone, then clap the pattern you see.</p>
+        <div class="row" style="margin-top:10px">
+          <label for="bpm">BPM</label>
+          <input id="bpm" type="number" min="40" max="140" step="2" value="80" />
+          <label for="pattern">Pattern</label>
+          <select id="pattern">
+            <option value="q,q,q,q">♩ ♩ ♩ ♩ (ta ta ta ta)</option>
+            <option value="e,e,e,e,e,e,e,e">ti‑ti ×4 (eighth pairs)</option>
+            <option value="q,e,e,q">♩ ♪♪ ♩ (ta ti‑ti ta)</option>
+            <option value="rest,q,q,q">rest ♩ ♩ ♩</option>
+            <option value="e,e,q,e,e">♪♪ ♩ ♪♪</option>
+          </select>
+          <label for="bars">Bars</label>
+          <input id="bars" type="number" min="1" max="4" step="1" value="1" />
+          <label for="tol">Tolerance (ms)</label>
+          <input id="tol" type="number" min="40" max="250" step="5" value="120" />
+        </div>
+      </div>
+      <div class="card">
+        <h2>Your Score</h2>
+        <div class="row">
+          <div class="score" id="score">0 / 0 correct</div>
+          <span class="badge" id="accuracy">—</span>
+        </div>
+        <div style="margin-top:8px" class="meter"><span id="progress"></span></div>
+        <p class="muted" id="feedback">Waiting…</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Rhythm View</h2>
+      <canvas id="rhythm" width="900" height="160" aria-label="Beat timeline visual"></canvas>
+      <div class="row" style="margin-top:8px">
+        <span class="badge" id="micLevel">Mic: 0%</span>
+        <span class="badge" id="lastClap">Last clap: —</span>
+        <span class="badge" id="latency">Latency: measuring…</span>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:14px">
+      <div class="card span-6">
+        <h3>How it works (kid‑friendly)</h3>
+        <ul>
+          <li>We show beats on the screen (bars of 4).</li>
+          <li>We play a gentle click to help you keep time.</li>
+          <li>When you clap, the microphone hears a short <em>pop</em>.</li>
+          <li>If your clap lands near the beat, you get a ✅!</li>
+        </ul>
+      </div>
+      <div class="card span-6">
+        <h3>Grown‑ups’ notes</h3>
+        <ul>
+          <li>Uses Web Audio + microphone peak detection.</li>
+          <li>Timing window set by tolerance box (±ms around target).</li>
+          <li>Works best in a quiet room; keep device 30–50cm away.</li>
+        </ul>
+        <details>
+          <summary>Diagnostics & Tests</summary>
+          <button class="btn secondary" id="run-tests" style="margin:8px 0">Run tests</button>
+          <ul id="tests" class="muted"></ul>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      No accounts • No ads • Stays on your device • Built for violin rhythm practice.
+    </footer>
+  </main>
+
+  <script>
+  'use strict';
+  // ===== Utilities =====
+  const $ = (sel)=> document.querySelector(sel);
+  const ctx2d = $('#rhythm').getContext('2d');
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function now(){ return performance.now(); }
+
+  // ===== Audio / Metronome / Mic =====
+  let AC, masterGain, clickGain, analyser, micGain, mediaStream;
+  let ticking = false, tickTimer = null, startTime = 0, baseLatency = 0;
+  let threshold = 0.25; // mic peak threshold (0..1 normalized)
+  let refractory = 160; // ms after a clap before detecting a new one
+  let lastClapAt = -1;
+  const hits = []; // captured claps (ms from start)
+
+  function setupAudio(){
+    if(AC) return AC;
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = AC.createGain(); masterGain.gain.value = 0.9; masterGain.connect(AC.destination);
+    clickGain = AC.createGain(); clickGain.gain.value = 0; clickGain.connect(masterGain);
+    return AC;
+  }
+
+  function playClick(time, hi=false){
+    const osc = AC.createOscillator();
+    const g = AC.createGain(); g.gain.value = 0.001; // start silent to avoid clicks
+    osc.type = 'square'; osc.frequency.value = hi? 2000 : 1400;
+    osc.connect(g); g.connect(clickGain);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(0.5, time + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
+    osc.start(time); osc.stop(time + 0.06);
+  }
+
+  async function enableMic(){
+    await setupAudio();
+    try{
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }});
+      const src = AC.createMediaStreamSource(mediaStream);
+      const hp = AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value = 800; // emphasize claps
+      analyser = AC.createAnalyser(); analyser.fftSize = 2048;
+      micGain = AC.createGain(); micGain.gain.value = 1.0;
+      src.connect(hp); hp.connect(micGain); micGain.connect(analyser);
+      $('#status').textContent = 'Mic on';
+    }catch(e){
+      $('#status').textContent = 'Mic blocked';
+      throw e;
+    }
+  }
+
+  // Peak detection
+  const pcm = new Float32Array(2048);
+  function pollMic(){
+    if(!analyser) return 0;
+    analyser.getFloatTimeDomainData(pcm);
+    let peak = 0;
+    for(let i=0;i<pcm.length;i++) peak = Math.max(peak, Math.abs(pcm[i]));
+    return peak;
+  }
+
+  // ===== Rhythm generation & drawing =====
+  function parsePattern(str){
+    // tokens: q=quarter, e=eighth, rest=quarter rest
+    return str.split(',').map(t=>t.trim());
+  }
+  function patternToBeats(tokens){
+    const beats=[]; let time=0; // in beats
+    tokens.forEach(tok=>{
+      if(tok==='q'){ beats.push({t:time, dur:1, type:'note'}); time+=1; }
+      else if(tok==='e'){ beats.push({t:time, dur:0.5, type:'note'}); time+=0.5; }
+      else if(tok==='rest'){ beats.push({t:time, dur:1, type:'rest'}); time+=1; }
+    });
+    return { events: beats, totalBeats: time };
+  }
+
+  function drawTimeline(state){
+    const cvs = $('#rhythm');
+    const w = cvs.width, h = cvs.height; ctx2d.clearRect(0,0,w,h);
+    // grid
+    ctx2d.fillStyle = '#eef1ff';
+    ctx2d.fillRect(0,0,w,h);
+    // Draw bar lines and beat grid (4/4 assumed)
+    const totalMs = state.durationMs;
+    function xAt(ms){ return (ms/totalMs) * (w-20) + 10; }
+
+    // Grid lines each beat
+    ctx2d.strokeStyle = '#d9defc'; ctx2d.lineWidth = 1;
+    for(let b=0;b<=state.totalBeats;b++){
+      const ms = b * state.msPerBeat; const x = xAt(ms);
+      ctx2d.beginPath(); ctx2d.moveTo(x, 10); ctx2d.lineTo(x, h-10); ctx2d.stroke();
+    }
+
+    // Notes / rests
+    state.events.forEach(ev=>{
+      const x = xAt(ev.t*state.msPerBeat);
+      const y = h/2; const r = ev.dur>=1 ? 10 : 8;
+      ctx2d.beginPath();
+      ctx2d.fillStyle = ev.type==='rest'? '#ffbdbd' : '#b2d9ff';
+      ctx2d.arc(x, y, r, 0, Math.PI*2);
+      ctx2d.fill();
+      // label
+      ctx2d.fillStyle = '#2f3b7a'; ctx2d.font = '700 12px ui-rounded, system-ui';
+      ctx2d.textAlign = 'center'; ctx2d.fillText(ev.type==='rest'? 'rest' : (ev.dur===1?'♩':'♪'), x, y-14);
+    });
+
+    // Cursor
+    const cx = xAt(state.elapsedMs);
+    ctx2d.fillStyle = '#2a49a1'; ctx2d.fillRect(cx-1, 10, 2, h-20);
+
+    // Hit markers
+    hits.forEach(hh=>{
+      const x = xAt(hh.ms);
+      ctx2d.fillStyle = hh.ok? '#7ae582' : '#ff8a8a';
+      ctx2d.fillRect(x-2, h-26, 4, 16);
+    })
+  }
+
+  // ===== Session logic =====
+  const state = {
+    bpm: 80,
+    pattern: 'q,q,q,q',
+    bars: 1,
+    tolMs: 120,
+    events: [],
+    totalBeats: 4,
+    msPerBeat: 750,
+    durationMs: 3000,
+    elapsedMs: 0
+  };
+
+  function rebuild(){
+    state.bpm = clamp(parseInt($('#bpm').value||80,10), 40, 140);
+    state.pattern = $('#pattern').value;
+    state.bars = clamp(parseInt($('#bars').value||1,10),1,4);
+    state.tolMs = clamp(parseInt($('#tol').value||120,10), 40, 250);
+
+    const tokens = parsePattern(state.pattern);
+    const res = patternToBeats(tokens);
+    state.events = [];
+    for(let i=0;i<state.bars;i++){
+      const offset = i*4; // 4/4 bar
+      res.events.forEach(ev=> state.events.push({ t: ev.t + offset, dur: ev.dur, type: ev.type }));
+    }
+    state.totalBeats = state.bars*4;
+    state.msPerBeat = (60_000/state.bpm);
+    state.durationMs = state.totalBeats * state.msPerBeat;
+    $('#progress').style.width = '0%';
+    $('#score').textContent = '0 / 0 correct';
+    $('#accuracy').textContent = '—';
+    hits.length = 0; // reset
+    drawTimeline({ ...state, elapsedMs: 0 });
+  }
+
+  function scheduleClicks(){
+    const base = AC.currentTime + 0.2; // small lead time
+    startTime = base;
+    const beats = state.totalBeats;
+    clickGain.gain.setValueAtTime(1, base);
+    for(let b=0;b<beats;b++){
+      const t = base + b * (60/state.bpm);
+      playClick(t, b%4===0);
+    }
+    // final off click
+    playClick(base + beats*(60/state.bpm), true);
+  }
+
+  function start(){
+    setupAudio();
+    AC.resume();
+    rebuild();
+    scheduleClicks();
+    $('#status').textContent = 'Running'; ticking = true; lastClapAt = -1; baseLatency = AC.baseLatency || 0;
+    loop();
+  }
+
+  function stop(){
+    ticking = false; $('#status').textContent = 'Stopped';
+    $('#progress').style.width = '0%';
+    drawTimeline({ ...state, elapsedMs: 0 });
+  }
+
+  function loop(){
+    if(!ticking) return;
+    const tAudio = AC.currentTime;
+    const elapsed = (tAudio - startTime) * 1000; // ms
+    state.elapsedMs = clamp(elapsed, 0, state.durationMs);
+
+    // mic
+    const peak = pollMic();
+    $('#micLevel').textContent = 'Mic: ' + Math.round(clamp(peak*400,0,100)) + '%';
+    const nowMs = elapsed;
+
+    if(peak > threshold){
+      if(lastClapAt<0 || (nowMs - lastClapAt) > refractory){
+        lastClapAt = nowMs;
+        $('#lastClap').textContent = 'Last clap: '+ Math.round(nowMs) +'ms';
+        scoreClap(nowMs);
+      }
+    }
+
+    $('#progress').style.width = ((elapsed/state.durationMs)*100) + '%';
+    drawTimeline({...state});
+    $('#latency').textContent = 'Latency: ~' + Math.round((baseLatency||0)*1000) + 'ms';
+
+    if(elapsed >= state.durationMs + 150){ // grace
+      ticking = false; $('#status').textContent = 'Done';
+    } else {
+      requestAnimationFrame(loop);
+    }
+  }
+
+  // ===== Scoring =====
+  function nearestTargetMs(ms){
+    // valid targets are note events that are not rests
+    const targets = state.events.filter(e=> e.type==='note').map(e=> e.t*state.msPerBeat);
+    if(targets.length===0) return {idx:-1, target:Infinity};
+    let bestIdx = 0; let best = Math.abs(ms - targets[0]);
+    for(let i=1;i<targets.length;i++){
+      const d = Math.abs(ms - targets[i]); if(d<best){ best=d; bestIdx=i; }
+    }
+    return { idx: bestIdx, target: targets[bestIdx], all: targets };
+  }
+
+  const usedTargets = new Set();
+  function scoreClap(ms){
+    const {idx, target, all} = nearestTargetMs(ms);
+    if(idx===-1) return;
+    // prevent double-awarding same target
+    const key = idx;
+    const err = ms - target; const ok = Math.abs(err) <= state.tolMs && !usedTargets.has(key);
+    hits.push({ ms, ok, err });
+    if(ok) usedTargets.add(key);
+
+    const correct = hits.filter(h=>h.ok).length;
+    const totalNeeded = state.events.filter(e=> e.type==='note').length;
+    $('#score').textContent = `${correct} / ${totalNeeded} correct`;
+    const acc = totalNeeded? Math.round(correct/totalNeeded*100): 0;
+    $('#accuracy').textContent = acc + '%';
+    $('#feedback').textContent = ok? `✅ Nice! error ${Math.round(err)}ms` : `❌ Off by ${Math.round(err)}ms`;
+  }
+
+  // ===== Events =====
+  $('#start').addEventListener('click', async ()=>{
+    try{ await enableMic(); }catch(e){ alert('Microphone permission is needed.'); return; }
+    start();
+  });
+  $('#stop').addEventListener('click', stop);
+  $('#metronome').addEventListener('click', async ()=>{
+    await setupAudio(); AC.resume(); clickGain.gain.value = (clickGain.gain.value>0? 0:1); $('#metronome').textContent = (clickGain.gain.value>0? '🔈 Click' : '🔇 Click off');
+  });
+  ['bpm','pattern','bars','tol'].forEach(id=> $('#'+id).addEventListener('change', rebuild));
+
+  // Initial build
+  rebuild();
+
+  // ===== Tests =====
+  function runTests(){
+    const out=[]; const eq=(a,b)=> JSON.stringify(a)===JSON.stringify(b);
+    // Test 1: parsePattern
+    out.push((()=>{ const r=parsePattern('q,e,e,q'); return (r.length===4&&r[0]==='q'&&r[1]==='e')? '✅ parsePattern ok':'❌ parsePattern'; })());
+    // Test 2: patternToBeats timing
+    out.push((()=>{ const r=patternToBeats(['q','e','e','q']); return (r.events[0].t===0 && r.events[1].t===1 && r.events[2].t===1.5 && r.events[3].t===2)? '✅ patternToBeats ok':'❌ patternToBeats'; })());
+    // Test 3: nearest target simple
+    const tmp = { ...state }; tmp.msPerBeat=500; tmp.events=[{t:0,type:'note',dur:1},{t:1,type:'note',dur:1},{t:2,type:'note',dur:1},{t:3,type:'note',dur:1}];
+    state.msPerBeat=500; state.events=tmp.events; state.totalBeats=4;
+    out.push((()=>{ const n=nearestTargetMs(760); return (n.idx===2 && Math.round(n.target)===1000)? '✅ nearestTargetMs ok':'❌ nearestTargetMs'; })());
+    // Test 4: scoring window
+    state.tolMs=120; usedTargets.clear(); hits.length=0; scoreClap(1000); scoreClap(1125); // second should be counted wrong or ignored
+    out.push(hits.length>=2? '✅ scoring records hits':'❌ scoring');
+    $('#tests').innerHTML = out.map(s=>`<li>${s}</li>`).join('');
+    console.log(out.join('\n'));
+    rebuild(); // restore visuals
+  }
+  $('#run-tests').addEventListener('click', runTests);
+  </script>
+</body>
+</html>
